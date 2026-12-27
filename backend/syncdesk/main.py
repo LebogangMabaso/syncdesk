@@ -8,10 +8,12 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from syncdesk.db import get_session
+from syncdesk.webhooks import router as webhooks_router
 
 logger = logging.getLogger(__name__)
 
 app = FastAPI(title="SyncDesk API")
+app.include_router(webhooks_router)
 
 
 class Health(BaseModel):
