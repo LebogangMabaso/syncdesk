@@ -122,3 +122,14 @@ class SyncAttempt(Base):
     outcome: Mapped[str | None] = mapped_column(String(32))
     http_status: Mapped[int | None]
     error_code: Mapped[str | None] = mapped_column(String(64))
+
+
+class LoginSession(Base):
+    """One row per signed-in browser. Signing out deletes it."""
+
+    __tablename__ = "sessions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # Only a hash, so someone who reads the database cannot sign in with it.
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime)

@@ -13,10 +13,12 @@ from sqlalchemy.orm import Session
 # can never be used by a test.
 for name in ("TRELLO_API_KEY", "TRELLO_TOKEN"):
     os.environ[name] = ""
+os.environ["DEMO_MODE"] = "false"
 
 from desk import Desk  # noqa: E402
 
-from syncdesk.db import get_session  # noqa: E402
+from syncdesk.auth import failure_limit, start_session  # noqa: E402
+from syncdesk.db import get_engine, get_session  # noqa: E402
 from syncdesk.main import app  # noqa: E402
 
 BACKEND = Path(__file__).resolve().parents[1]
@@ -55,6 +57,8 @@ def client(engine: Engine) -> Iterator[TestClient]:
             yield session
 
     app.dependency_overrides[get_session] = override
+    app.dependency_overrides[get_engine] = lambda: engine
+    failure_limit.failures.clear()
     with TestClient(app) as client:
         yield client
     app.dependency_overrides.clear()
@@ -63,3 +67,9 @@ def client(engine: Engine) -> Iterator[TestClient]:
 @pytest.fixture
 def desk(engine: Engine) -> Desk:
     return Desk(engine)
+
+
+@pytest.fixture
+def signed_in(client: TestClient, session: Session) -> TestClient:
+    client.headers["Authorization"] = f"Bearer {start_session(session).token}"
+    return client

@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from syncdesk.config import Settings
 from syncdesk.db import get_engine
+from syncdesk.demo import demo_trello, reset_demo
 from syncdesk.errors import ErrorCode
 from syncdesk.models import AttemptOutcome, EventStatus, IssueCard, SyncAttempt, WebhookEvent
 from syncdesk.sync import sync_event
@@ -267,6 +268,11 @@ class Worker:
 
 
 def start_worker(settings: Settings) -> Worker | None:
+    if settings.demo_mode:
+        reset_demo(get_engine(), utc_now())
+        worker = Worker(get_engine(), demo_trello())
+        worker.start()
+        return worker
     if not settings.trello_is_configured:
         logger.warning("Trello is not set up in .env. Events are saved but not synced.")
         return None

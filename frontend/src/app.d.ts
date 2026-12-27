@@ -2,11 +2,10 @@
 // for information about these interfaces
 declare global {
 	namespace App {
-		// interface Error {}
-		// interface Locals {}
-		// interface PageData {}
-		// interface PageState {}
-		// interface Platform {}
+		interface Locals {
+			/** Proof of sign-in, sent to the API. Null when signed out. Never sent to page code. */
+			token: string | null;
+		}
 	}
 }
 

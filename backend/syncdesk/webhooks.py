@@ -77,6 +77,8 @@ async def verified_body(
 ) -> bytes:
     """Return the raw body, but only if GitHub signed it with our secret."""
     secret = settings.github_webhook_secret.get_secret_value()
+    if settings.demo_mode:
+        raise HTTPException(503, "The demo does not accept webhooks")
     if not secret:
         # Without a secret anyone could compute a valid signature, so refuse.
         logger.error("GITHUB_WEBHOOK_SECRET is not set: refusing webhooks")

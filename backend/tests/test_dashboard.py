@@ -12,6 +12,11 @@ from syncdesk.errors import ErrorCode
 from syncdesk.models import EventStatus, IssueCard, WebhookEvent
 
 
+@pytest.fixture(autouse=True)
+def use_a_signed_in_client(signed_in: TestClient) -> None:
+    """Every test here is signed in. test_auth.py checks what happens without."""
+
+
 def add(session: Session, number: int = 1, **changes: Any) -> int:
     title = changes.pop("title", f"Made-up issue {number}")
     values: dict[str, Any] = {

@@ -3,9 +3,11 @@ import { load } from './+page.server';
 
 const LIST = { counts: {}, events: [], total: 0, page: 1, pages: 1 };
 
-function loadWith(search: string, fetch: () => Promise<Response>) {
+const signedIn = () => ({ locals: { token: 'made-up' }, cookies: { delete: vi.fn() } });
+
+function loadWith(search: string, fetch: unknown) {
 	const url = new URL(`http://localhost/${search}`);
-	return load({ fetch, url } as unknown as Parameters<typeof load>[0]);
+	return load({ ...signedIn(), fetch, url } as unknown as Parameters<typeof load>[0]);
 }
 
 describe('event list load', () => {
@@ -28,6 +30,17 @@ describe('event list load', () => {
 			expect.stringMatching(/\/api\/events\?$/),
 			expect.anything()
 		);
+	});
+
+	it('sends the token, and goes to sign-in when the API refuses it', async () => {
+		const fetch = vi.fn((_url: string, options: RequestInit) => {
+			expect(new Headers(options.headers).get('Authorization')).toBe('Bearer made-up');
+			return Promise.resolve(new Response('{}', { status: 401 }));
+		});
+		await expect(loadWith('', fetch)).rejects.toMatchObject({
+			status: 303,
+			location: '/login?ended=1'
+		});
 	});
 
 	it.each([
