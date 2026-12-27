@@ -1,13 +1,20 @@
-import { API_URL } from '$app/env/private';
+import { callApi } from '#lib/server/api.ts';
+import { isFilter } from '#lib/status.ts';
+import type { EventPage } from '#lib/types.ts';
 import type { PageServerLoad } from './$types';
 
-// Runs on the SvelteKit server before the page renders, never in the browser.
-export const load: PageServerLoad = async ({ fetch }) => {
-	try {
-		const response = await fetch(`${API_URL}/health`, { signal: AbortSignal.timeout(3000) });
-		return { apiOnline: response.ok };
-	} catch {
-		// The backend is down or too slow. The page still renders and says so.
-		return { apiOnline: false };
-	}
+// The filters live in the URL, so a filtered list can be bookmarked and Back works.
+export const load: PageServerLoad = async ({ fetch, url }) => {
+	const requested = url.searchParams.get('status');
+	const status = isFilter(requested) ? requested : null;
+	const q = (url.searchParams.get('q') ?? '').trim().slice(0, 200);
+	const page = Number(url.searchParams.get('page'));
+
+	const query = new URLSearchParams();
+	if (status) query.set('status', status);
+	if (q) query.set('q', q);
+	if (Number.isInteger(page) && page > 1 && page <= 100_000) query.set('page', String(page));
+
+	const response = await callApi(fetch, `/api/events?${query}`);
+	return { status, q, list: (await response.json()) as EventPage };
 };

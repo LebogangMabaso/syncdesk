@@ -14,6 +14,8 @@ from sqlalchemy.orm import Session
 for name in ("TRELLO_API_KEY", "TRELLO_TOKEN"):
     os.environ[name] = ""
 
+from desk import Desk  # noqa: E402
+
 from syncdesk.db import get_session  # noqa: E402
 from syncdesk.main import app  # noqa: E402
 
@@ -56,3 +58,8 @@ def client(engine: Engine) -> Iterator[TestClient]:
     with TestClient(app) as client:
         yield client
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def desk(engine: Engine) -> Desk:
+    return Desk(engine)
