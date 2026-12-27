@@ -16,6 +16,11 @@ class Settings(BaseSettings):
     # SecretStr prints as ********, so the value cannot slip into a log by accident.
     github_webhook_secret: SecretStr = SecretStr("")
 
+    # Made by `python -m syncdesk.set_password`. The password itself is never stored.
+    dashboard_password_hash: SecretStr = SecretStr("")
+    # A public demo: made-up events, a pretend Trello and no password.
+    demo_mode: bool = False
+
     trello_api_key: SecretStr = SecretStr("")
     trello_token: SecretStr = SecretStr("")
     trello_board_id: str = ""

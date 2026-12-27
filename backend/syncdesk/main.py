@@ -10,6 +10,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from syncdesk.auth import router as auth_router
 from syncdesk.config import get_settings
 from syncdesk.dashboard import router as dashboard_router
 from syncdesk.db import get_session
@@ -30,6 +31,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="SyncDesk API", lifespan=lifespan)
 app.include_router(webhooks_router)
+app.include_router(auth_router)
 app.include_router(dashboard_router)
 
 

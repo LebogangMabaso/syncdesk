@@ -3,8 +3,10 @@ import { actions, load } from './+page.server';
 
 const answer = (status: number) => vi.fn(() => Promise.resolve(new Response('{}', { status })));
 
+const signedIn = () => ({ locals: { token: 'made-up' }, cookies: { delete: vi.fn() } });
+
 function loadWith(id: string, fetch: () => Promise<Response>) {
-	return load({ fetch, params: { id } } as unknown as Parameters<typeof load>[0]);
+	return load({ ...signedIn(), fetch, params: { id } } as unknown as Parameters<typeof load>[0]);
 }
 
 function retryWith(fields: Record<string, string>, fetch: () => Promise<Response>) {
@@ -12,9 +14,12 @@ function retryWith(fields: Record<string, string>, fetch: () => Promise<Response
 		method: 'POST',
 		body: new URLSearchParams(fields)
 	});
-	return actions.retry({ fetch, request, params: { id: '7' } } as unknown as Parameters<
-		typeof actions.retry
-	>[0]);
+	return actions.retry({
+		...signedIn(),
+		fetch,
+		request,
+		params: { id: '7' }
+	} as unknown as Parameters<typeof actions.retry>[0]);
 }
 
 describe('event page', () => {

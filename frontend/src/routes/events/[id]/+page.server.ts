@@ -1,4 +1,4 @@
-import { callApi } from '#lib/server/api.ts';
+import { callApiSignedIn } from '#lib/server/api.ts';
 import type { EventDetail } from '#lib/types.ts';
 import { error, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
@@ -9,19 +9,18 @@ function eventPath(id: string): string {
 	return `/api/events/${id}`;
 }
 
-export const load: PageServerLoad = async ({ fetch, params }) => {
-	const response = await callApi(fetch, eventPath(params.id));
+export const load: PageServerLoad = async (event) => {
+	const response = await callApiSignedIn(event, eventPath(event.params.id));
 	if (response.status === 404) error(404, 'Event not found');
 	return { event: (await response.json()) as EventDetail };
 };
 
 export const actions: Actions = {
-	retry: async ({ fetch, params, request }) => {
-		const form = await request.formData();
-		const response = await callApi(fetch, `${eventPath(params.id)}/retry`, {
+	retry: async (event) => {
+		const form = await event.request.formData();
+		const response = await callApiSignedIn(event, `${eventPath(event.params.id)}/retry`, {
 			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ confirm_new_card: form.get('confirm_new_card') === 'yes' })
+			json: { confirm_new_card: form.get('confirm_new_card') === 'yes' }
 		});
 		if (response.status === 404) error(404, 'Event not found');
 		if (!response.ok) {

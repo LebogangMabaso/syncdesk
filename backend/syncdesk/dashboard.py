@@ -1,7 +1,4 @@
-"""What the dashboard reads, and the Retry button.
-
-There is no sign-in yet (phase 5), so do not put this on a public address.
-"""
+"""What the dashboard reads, and the Retry button. Everything here needs a sign-in."""
 
 from datetime import datetime
 from enum import StrEnum
@@ -12,11 +9,12 @@ from pydantic import BaseModel
 from sqlalchemy import ColumnElement, func, or_, select, update
 from sqlalchemy.orm import Session
 
+from syncdesk.auth import require_session
 from syncdesk.db import get_session
 from syncdesk.errors import EXPLANATIONS, ErrorCode
 from syncdesk.models import EventStatus, IssueCard, SyncAttempt, WebhookEvent
 
-router = APIRouter(prefix="/api")
+router = APIRouter(prefix="/api", dependencies=[Depends(require_session)])
 
 PAGE_SIZE = 20
 CAN_RETRY = (EventStatus.RETRYING, EventStatus.NEEDS_ATTENTION)

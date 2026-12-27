@@ -89,7 +89,31 @@ Known limits:
 - **An event's page** shows every attempt, what went wrong in plain language, what to do,
   and a Retry button.
 
-There is no sign-in yet, so run it on your own computer only.
+### Sign in
+
+Choose a password. It asks you to type it, and saves only a hash of it in `.env`:
+
+```sh
+cd backend
+uv run python -m syncdesk.set_password
+```
+
+Restart the API afterwards. A sign-in lasts 12 hours. After 10 wrong passwords in a
+minute, sign-in is refused until a minute has passed. That applies to everyone, so
+someone guessing can also keep you out for a while.
+
+### Demo mode
+
+Demo mode has made-up events, a pretend Trello and no password. It refuses webhooks and
+never uses your Trello keys. It needs its own database, and refuses to start on one that
+holds real events.
+
+```sh
+cd backend
+export DEMO_MODE=true DATABASE_URL=sqlite:///./demo.db
+uv run alembic upgrade head
+uv run uvicorn syncdesk.main:app
+```
 
 ## Run the tests
 
@@ -99,9 +123,12 @@ cd backend && uv run pytest
 cd frontend
 npx playwright install chromium   # first time only
 npm run test:unit -- --run
-npx playwright test
+npm run test:e2e
 ```
 
 Backend tests use a temporary SQLite database. Set `TEST_DATABASE_URL` to run
 them on PostgreSQL. Use an empty database, because the tests drop its tables.
 CI runs both.
+
+The browser tests start the real API with made-up data, on desktop and phone sizes. They
+include automatic accessibility checks, which find many problems but not all of them.
