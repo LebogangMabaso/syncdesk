@@ -24,6 +24,29 @@ npm install
 npm run dev
 ```
 
+## Receive GitHub webhooks
+
+1. Make a random secret with `openssl rand -hex 32`. Put it in `.env` as
+   `GITHUB_WEBHOOK_SECRET` and restart the API.
+2. In the GitHub repo, open **Settings > Webhooks > Add webhook** and enter:
+   - **Payload URL:** the API's public address, ending in `/webhooks/github`
+   - **Content type:** `application/json`
+   - **Secret:** the same secret
+   - **Events:** only **Issues**
+
+GitHub cannot reach `127.0.0.1`, so testing with real events needs a tunnel or a
+hosted API. Without a secret, the endpoint refuses every request.
+
+| Answer | Meaning |
+| --- | --- |
+| `202` | `queued`, `duplicate` (already stored) or `ignored` (not needed) |
+| `401` | The signature is missing or wrong |
+| `413` / `422` | The payload is over 1 MB, or not in the expected shape |
+| `503` | `GITHUB_WEBHOOK_SECRET` is not set |
+
+Known limit: GitHub signs the body but not the delivery ID, so someone who captured
+a real request could send it again under a new ID. Always serve the API over HTTPS.
+
 ## Run the tests
 
 ```sh
