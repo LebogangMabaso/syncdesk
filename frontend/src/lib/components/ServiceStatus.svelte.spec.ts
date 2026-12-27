@@ -9,4 +9,9 @@ describe('ServiceStatus', () => {
 
 		await expect.element(page.getByText('API connected')).toBeVisible();
 	});
+	it('says the API is unavailable when offline', async () => {
+		await render(ServiceStatus, { online: false });
+
+		await expect.element(page.getByText('API unavailable')).toBeVisible();
+	});
 });
