@@ -16,6 +16,25 @@ class Settings(BaseSettings):
     # SecretStr prints as ********, so the value cannot slip into a log by accident.
     github_webhook_secret: SecretStr = SecretStr("")
 
+    trello_api_key: SecretStr = SecretStr("")
+    trello_token: SecretStr = SecretStr("")
+    trello_board_id: str = ""
+    trello_todo_list_id: str = ""
+    trello_done_list_id: str = ""
+    trello_base_url: str = "https://api.trello.com/1"
+
+    @property
+    def trello_is_configured(self) -> bool:
+        return all(
+            (
+                self.trello_api_key.get_secret_value(),
+                self.trello_token.get_secret_value(),
+                self.trello_board_id,
+                self.trello_todo_list_id,
+                self.trello_done_list_id,
+            )
+        )
+
 
 @lru_cache
 def get_settings() -> Settings:

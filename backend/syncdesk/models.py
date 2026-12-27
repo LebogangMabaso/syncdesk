@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import JSON, BigInteger, DateTime, Index, String, Text, TypeDecorator
+from sqlalchemy import JSON, BigInteger, DateTime, ForeignKey, Index, String, Text, TypeDecorator
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -70,3 +70,43 @@ class WebhookEvent(Base):
     error_detail: Mapped[str | None] = mapped_column(Text)
 
     received_at: Mapped[datetime] = mapped_column(UTCDateTime, default=lambda: datetime.now(UTC))
+
+
+class IssueCard(Base):
+    """Links one GitHub issue to at most one Trello card."""
+
+    __tablename__ = "issue_cards"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    github_issue_id: Mapped[int] = mapped_column(BigInteger, unique=True)
+    trello_card_id: Mapped[str | None] = mapped_column(String(64), unique=True)
+    # Set just before asking Trello for a new card. If it is set but there is no card
+    # ID, an earlier request may or may not have worked, so never create blindly.
+    create_started_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # The newest version of the issue already on the card. Older events are skipped.
+    last_applied_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    last_applied_action: Mapped[str | None] = mapped_column(String(32))
+    # Only one event per issue is processed at a time.
+    leased_until: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+
+class AttemptOutcome(StrEnum):
+    SYNCED = "synced"
+    SKIPPED = "skipped"
+    FAILED = "failed"
+    INTERRUPTED = "interrupted"
+
+
+class SyncAttempt(Base):
+    """One row per try, written before the try starts, so a crash leaves a trace."""
+
+    __tablename__ = "sync_attempts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    event_id: Mapped[int] = mapped_column(ForeignKey("webhook_events.id"), index=True)
+    number: Mapped[int]
+    started_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    outcome: Mapped[str | None] = mapped_column(String(32))
+    http_status: Mapped[int | None]
+    error_code: Mapped[str | None] = mapped_column(String(64))

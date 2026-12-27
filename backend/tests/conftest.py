@@ -9,8 +9,13 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session
 
-from syncdesk.db import get_session
-from syncdesk.main import app
+# Set before the app reads its settings, so a developer's real Trello keys in .env
+# can never be used by a test.
+for name in ("TRELLO_API_KEY", "TRELLO_TOKEN"):
+    os.environ[name] = ""
+
+from syncdesk.db import get_session  # noqa: E402
+from syncdesk.main import app  # noqa: E402
 
 BACKEND = Path(__file__).resolve().parents[1]
 
