@@ -47,6 +47,41 @@ hosted API. Without a secret, the endpoint refuses every request.
 Known limit: GitHub signs the body but not the delivery ID, so someone who captured
 a real request could send it again under a new ID. Always serve the API over HTTPS.
 
+## Connect Trello
+
+1. Make a test board with two lists, **To do** and **Done**.
+2. At <https://trello.com/apps/admin>, create an app and generate an API key, then a
+   token. Put them in `.env` as `TRELLO_API_KEY` and `TRELLO_TOKEN`.
+3. Run `uv run python -m syncdesk.trello_ids` in `backend`, and copy the board and list
+   IDs into `.env`.
+4. Restart the API. Until all five values are set, events are saved but not synced.
+
+The token can change everything the Trello account can, so use a personal account and
+never commit it.
+
+## How duplicates and failures are handled
+
+- **Saved first, synced later.** The `webhook_events` table is the queue, so a restart
+  loses nothing. If SyncDesk stops halfway, the event is picked up again after 2 minutes.
+- **One card per issue.** Trello has no documented way to say "create this only once".
+  SyncDesk notes that it is about to create a card, and gives each card an ID on its last
+  line. If the answer never arrives, it looks for that card and does not create another.
+- **Late events.** Each event carries the issue's `updated_at`. Anything older than what
+  is already on the card is skipped.
+- **Temporary failures** are retried after about 30 seconds, 2, 10 and 30 minutes. After
+  5 attempts the event is marked "Needs attention".
+- **Permanent failures**, such as a wrong API key, need attention straight away.
+
+Known limits:
+
+- If Trello fails while creating a card and the card cannot be found, a person has to
+  check. This also happens when Trello answers with a server error, because the card may
+  exist anyway.
+- Issue times are exact to the second. If an issue is edited and closed in the same
+  second, closing wins.
+- Edits made to a card's title, description or list in Trello are overwritten by the next
+  change to the issue.
+
 ## Run the tests
 
 ```sh
