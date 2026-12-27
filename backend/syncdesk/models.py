@@ -2,7 +2,17 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import JSON, BigInteger, DateTime, ForeignKey, Index, String, Text, TypeDecorator
+from sqlalchemy import (
+    JSON,
+    BigInteger,
+    DateTime,
+    ForeignKey,
+    Index,
+    String,
+    Text,
+    TypeDecorator,
+    false,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -83,6 +93,8 @@ class IssueCard(Base):
     # Set just before asking Trello for a new card. If it is set but there is no card
     # ID, an earlier request may or may not have worked, so never create blindly.
     create_started_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # A person checked the board and said a new card is fine. Used up by the next create.
+    create_confirmed: Mapped[bool] = mapped_column(default=False, server_default=false())
     # The newest version of the issue already on the card. Older events are skipped.
     last_applied_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     last_applied_action: Mapped[str | None] = mapped_column(String(32))

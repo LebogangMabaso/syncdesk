@@ -57,8 +57,11 @@ def sync_event(
     else:
         if card.trello_card_id is None:
             find_earlier_card(session, card, trello)
-        # Sending the same update twice is harmless, so this needs no extra care.
-        trello.update_card(card.trello_card_id, fields)
+        if card.trello_card_id is None:
+            create_card(session, card, trello, fields, now)
+        else:
+            # Sending the same update twice is harmless, so this needs no extra care.
+            trello.update_card(card.trello_card_id, fields)
 
     card.last_applied_at = event.issue_updated_at
     card.last_applied_action = event.action
@@ -75,6 +78,7 @@ def create_card(
     # Write down the intention first. If we crash or time out after this line, the
     # next attempt knows a card may already exist.
     card.create_started_at = now
+    card.create_confirmed = False
     session.commit()
     try:
         card.trello_card_id = trello.create_card(fields)
@@ -87,8 +91,11 @@ def create_card(
 
 
 def find_earlier_card(session: Session, card: IssueCard, trello: TrelloClient) -> None:
+    """Link the card from an unclear request, if Trello has it."""
     found = trello.find_card(marker_for(card.github_issue_id))
     if found is None:
+        if card.create_confirmed:
+            return  # a person looked too, so the caller may create one
         # It may still appear, so look again later, but never create a second card.
         raise TrelloError(ErrorCode.CREATE_UNCLEAR, retryable=True)
     logger.info("Found the card from an earlier unclear request for %s", card.github_issue_id)

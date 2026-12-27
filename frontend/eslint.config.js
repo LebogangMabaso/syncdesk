@@ -37,8 +37,9 @@ export default defineConfig(
 		}
 	},
 	{
-		// Override or add rule settings here, such as:
-		// 'svelte/button-has-type': 'error'
-		rules: {}
+		rules: {
+			// resolve() is only needed when the site lives in a sub-folder. SyncDesk does not.
+			'svelte/no-navigation-without-resolve': 'off'
+		}
 	}
 );

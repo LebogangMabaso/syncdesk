@@ -75,12 +75,21 @@ never commit it.
 Known limits:
 
 - If Trello fails while creating a card and the card cannot be found, a person has to
-  check. This also happens when Trello answers with a server error, because the card may
-  exist anyway.
+  check the board and then confirm on the event's page. This also happens when Trello
+  answers with a server error, because the card may exist anyway.
 - Issue times are exact to the second. If an issue is edited and closed in the same
   second, closing wins.
 - Edits made to a card's title, description or list in Trello are overwritten by the next
   change to the issue.
+
+## The dashboard
+
+- **Events** shows how many need attention, are retrying or are synced. Click a count to
+  see only those, or search by title, repository or issue number.
+- **An event's page** shows every attempt, what went wrong in plain language, what to do,
+  and a Retry button.
+
+There is no sign-in yet, so run it on your own computer only.
 
 ## Run the tests
 

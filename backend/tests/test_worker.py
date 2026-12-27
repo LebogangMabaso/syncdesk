@@ -1,107 +1,25 @@
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from typing import Any
 
 import pytest
-from fake_trello import Fail, FakeTrello
-from sqlalchemy import Engine, select
+from desk import Desk
+from fake_trello import Fail
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from syncdesk.config import Settings
 from syncdesk.errors import ErrorCode
-from syncdesk.models import AttemptOutcome, EventStatus, IssueCard, SyncAttempt, WebhookEvent
+from syncdesk.models import AttemptOutcome, EventStatus, IssueCard
 from syncdesk.sync import MAX_BODY_CHARACTERS, marker_for
 from syncdesk.worker import (
     LEASE,
     RETRY_WAITS,
     claim_next,
     get_or_create_issue_card,
-    process_next,
     recover_interrupted,
     start_worker,
 )
-
-START = datetime(2026, 1, 1, tzinfo=UTC)
-ISSUE_TIME = datetime(2025, 12, 31, 12, 0, tzinfo=UTC)
-
-
-class Clock:
-    def __init__(self) -> None:
-        self.now = START
-
-    def __call__(self) -> datetime:
-        return self.now
-
-
-class Desk:
-    """Shorthand for the tests below: receive events, run the worker, look at results."""
-
-    def __init__(self, engine: Engine) -> None:
-        self.engine = engine
-        self.trello = FakeTrello()
-        self.clock = Clock()
-        self.received = 0
-
-    def receive(
-        self,
-        action: str = "opened",
-        *,
-        minute: int = 0,
-        issue_id: int = 1,
-        title: str = "Made-up issue",
-        body: str | None = "Made-up text",
-        state: str | None = None,
-    ) -> int:
-        self.received += 1
-        issue = {
-            "id": issue_id,
-            "number": issue_id,
-            "title": title,
-            "body": body,
-            "html_url": f"https://github.com/example/demo/issues/{issue_id}",
-            "state": state or ("closed" if action == "closed" else "open"),
-        }
-        with Session(self.engine) as session:
-            event = WebhookEvent(
-                delivery_id=f"delivery-{self.received}",
-                action=action,
-                github_issue_id=issue_id,
-                issue_updated_at=ISSUE_TIME + timedelta(minutes=minute),
-                payload={"issue": issue},
-            )
-            session.add(event)
-            session.commit()
-            return event.id
-
-    def step(self) -> bool:
-        return process_next(self.engine, self.trello.client, self.clock)
-
-    def run_until_idle(self) -> None:
-        while self.step():
-            pass
-
-    def run_through_all_retries(self) -> None:
-        for wait in [timedelta(0), *RETRY_WAITS, timedelta(days=1)]:
-            self.clock.now += wait * 1.2
-            self.run_until_idle()
-
-    def event(self, event_id: int) -> WebhookEvent:
-        with Session(self.engine) as session:
-            return session.get_one(WebhookEvent, event_id)
-
-    def attempts(self, event_id: int) -> list[tuple[int, str | None, str | None]]:
-        with Session(self.engine) as session:
-            rows = session.scalars(
-                select(SyncAttempt).where(SyncAttempt.event_id == event_id).order_by(SyncAttempt.id)
-            )
-            return [(row.number, row.outcome, row.error_code) for row in rows]
-
-
-@pytest.fixture
-def desk(engine: Engine) -> Desk:
-    return Desk(engine)
-
 
 # --- The normal path ---
 

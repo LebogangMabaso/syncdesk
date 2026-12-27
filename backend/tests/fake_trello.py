@@ -28,8 +28,9 @@ class FakeTrello:
     def __init__(self) -> None:
         self.cards: dict[str, dict[str, Any]] = {}
         self.calls: list[str] = []
-        # Used up one per request. A number means "answer with this HTTP status".
-        self.failures: list[Fail | int] = []
+        # Used up one per request. None means "work normally", and a number means
+        # "answer with this HTTP status".
+        self.failures: list[Fail | int | None] = []
         self.client = TrelloClient(SETTINGS, transport=httpx2.MockTransport(self.handle))
 
     def handle(self, request: httpx2.Request) -> httpx2.Response:

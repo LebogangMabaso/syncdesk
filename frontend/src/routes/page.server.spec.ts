@@ -1,23 +1,39 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { load } from './+page.server';
 
-function loadWith(fetch: () => Promise<Response>) {
-	return load({ fetch } as unknown as Parameters<typeof load>[0]);
+const LIST = { counts: {}, events: [], total: 0, page: 1, pages: 1 };
+
+function loadWith(search: string, fetch: () => Promise<Response>) {
+	const url = new URL(`http://localhost/${search}`);
+	return load({ fetch, url } as unknown as Parameters<typeof load>[0]);
 }
 
-describe('home page load', () => {
-	it('reports online when the health check succeeds', async () => {
-		const data = await loadWith(() => Promise.resolve(new Response('{}', { status: 200 })));
-		expect(data).toEqual({ apiOnline: true });
+describe('event list load', () => {
+	it('passes the filters in the address on to the API', async () => {
+		const fetch = vi.fn(() => Promise.resolve(Response.json(LIST)));
+		const data = await loadWith('?status=retrying&q=%20login%20%26%20out&page=2', fetch);
+
+		expect(fetch).toHaveBeenCalledWith(
+			expect.stringMatching(/\/api\/events\?status=retrying&q=login\+%26\+out&page=2$/),
+			expect.anything()
+		);
+		expect(data).toEqual({ status: 'retrying', q: 'login & out', list: LIST });
 	});
 
-	it('reports offline when the API answers with an error', async () => {
-		const data = await loadWith(() => Promise.resolve(new Response('{}', { status: 503 })));
-		expect(data).toEqual({ apiOnline: false });
+	it('ignores filters that make no sense', async () => {
+		const fetch = vi.fn(() => Promise.resolve(Response.json(LIST)));
+		await loadWith('?status=toString&page=-3', fetch);
+
+		expect(fetch).toHaveBeenCalledWith(
+			expect.stringMatching(/\/api\/events\?$/),
+			expect.anything()
+		);
 	});
 
-	it('reports offline when the API cannot be reached', async () => {
-		const data = await loadWith(() => Promise.reject(new TypeError('fetch failed')));
-		expect(data).toEqual({ apiOnline: false });
+	it.each([
+		['cannot be reached', () => Promise.reject(new TypeError('fetch failed'))],
+		['has a problem', () => Promise.resolve(new Response('oops', { status: 500 }))]
+	])('shows the 503 page when the API %s', async (_, fetch) => {
+		await expect(loadWith('', fetch)).rejects.toMatchObject({ status: 503 });
 	});
 });
