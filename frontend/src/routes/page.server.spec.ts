@@ -19,7 +19,12 @@ describe('event list load', () => {
 			expect.stringMatching(/\/api\/events\?status=retrying&q=login\+%26\+out&page=2$/),
 			expect.anything()
 		);
-		expect(data).toEqual({ status: 'retrying', q: 'login & out', list: LIST });
+		expect(data).toEqual({
+			status: 'retrying',
+			q: 'login & out',
+			now: expect.stringMatching(/^\d{4}-\d\d-\d\dT[\d:.]+Z$/) as string,
+			list: LIST
+		});
 	});
 
 	it('ignores filters that make no sense', async () => {

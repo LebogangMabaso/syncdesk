@@ -52,6 +52,33 @@ test('a count filters the list, and search narrows it', async ({ page }) => {
 	await expect(page.getByText('No events match.')).toBeVisible();
 });
 
+test('the dashboard can be used with only a keyboard', async ({ page }) => {
+	await openDemo(page);
+	await page.goto('/');
+
+	await page.keyboard.press('Tab');
+	const skip = page.getByRole('link', { name: 'Skip to content' });
+	await expect(skip).toBeFocused();
+	await expect(skip).toBeInViewport();
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('main')).toBeFocused();
+
+	// The first stop after the skip link is the first count.
+	await page.keyboard.press('Tab');
+	await expect(page.getByRole('link', { name: /Needs attention/ })).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(page).toHaveURL('/?status=needs_attention');
+
+	await page.getByLabel('Search').focus();
+	await page.keyboard.type('gluten');
+	await page.keyboard.press('Enter');
+	await expect(page).toHaveURL('/?q=gluten&status=needs_attention');
+
+	await page.getByRole('link', { name: 'Add a gluten-free filter' }).focus();
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('heading', { name: 'What happened' })).toBeVisible();
+});
+
 test('the pages pass automatic accessibility checks', async ({ page }) => {
 	await page.goto('/login');
 	await expectAccessible(page);
