@@ -2,7 +2,8 @@ import { SESSION_COOKIE } from '#lib/server/api.ts';
 import { redirect } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 
-const PUBLIC_ROUTES = ['/login', '/logout'];
+// The webhook has no sign-in: the API checks GitHub's signature instead.
+const PUBLIC_ROUTES = ['/login', '/logout', '/webhooks/github'];
 
 /** Runs before every page and form action. */
 export const handle: Handle = async ({ event, resolve }) => {

@@ -1,0 +1,14 @@
+# The public demo on Render's free plan. Made-up data only, so it needs no secrets.
+# The free plan sleeps and loses its files. That is fine here: the demo rebuilds itself.
+services:
+  - type: web
+    name: syncdesk-demo
+    runtime: docker
+    plan: free
+    healthCheckPath: /login
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: DEMO_MODE
+        value: "true"
+      - key: DATABASE_URL
+        value: sqlite:////tmp/demo.db

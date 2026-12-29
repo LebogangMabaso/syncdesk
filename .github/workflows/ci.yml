@@ -67,6 +67,7 @@ jobs:
       - run: npm run lint
       - run: npm run check
       - run: npx playwright install --with-deps chromium
+        timeout-minutes: 5 # it normally takes 30 seconds, but has hung once
       - run: npm run test:unit -- --run
       # The browser tests use the real API in demo mode.
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
@@ -75,3 +76,11 @@ jobs:
       - run: uv sync --locked --no-dev
         working-directory: backend
       - run: npm run test:e2e
+
+  container:
+    name: Container
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/check_container.sh
