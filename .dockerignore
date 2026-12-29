@@ -1,0 +1,16 @@
+# Only what the image needs. Secrets and local databases must never get in.
+*
+!backend
+!frontend
+!scripts/start.sh
+**/.env
+**/.env.*
+**/*.db
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/node_modules
+**/.svelte-kit
+frontend/build
+frontend/test-results
