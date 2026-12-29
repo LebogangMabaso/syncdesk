@@ -1,9 +1,9 @@
 <script lang="ts">
 	import CountCard from '#lib/components/CountCard.svelte';
+	import RelativeTime from '#lib/components/RelativeTime.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import { listLink } from '#lib/links.ts';
 	import { FILTER_LABELS } from '#lib/status.ts';
-	import { formatTime } from '#lib/time.ts';
 	import type { EventFilter } from '#lib/types.ts';
 	import type { PageProps } from './$types';
 
@@ -80,7 +80,7 @@
 					</a>
 					<p class="text-sm wrap-anywhere text-slate-700">
 						Issue {event.action} in {event.repository},
-						<time datetime={event.received_at}>{formatTime(event.received_at)}</time>
+						<RelativeTime iso={event.received_at} now={data.now} />
 					</p>
 				</div>
 				<StatusBadge status={event.status} />

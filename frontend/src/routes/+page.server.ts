@@ -17,5 +17,7 @@ export const load: PageServerLoad = async (event) => {
 	if (Number.isInteger(page) && page > 1 && page <= 100_000) query.set('page', String(page));
 
 	const response = await callApiSignedIn(event, `/api/events?${query}`);
-	return { status, q, list: (await response.json()) as EventPage };
+	// Sent with the page, so the server and the browser work out the same "5 minutes ago".
+	const now = new Date().toISOString();
+	return { status, q, now, list: (await response.json()) as EventPage };
 };
